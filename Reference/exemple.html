@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GDD Generator - Home</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        appBg: '#1A0B0C',
+                        accent: '#E63946',
+                        accentLight: '#FF4D4D',
+                        textMain: '#F8F9FA',
+                        textSec: '#A89F9F',
+                        glassBg: 'rgba(255, 77, 77, 0.1)',
+                        glassBorder: 'rgba(255, 255, 255, 0.15)',
+                    },
+                    boxShadow: {
+                        glass: '0 8px 32px 0 rgba(230, 57, 70, 0.25)',
+                        glow: '0 0 15px rgba(255, 77, 77, 0.5)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #1A0B0C;
+            color: #F8F9FA;
+            overflow-x: hidden;
+        }
+
+        /* Efeito Desktop App - Escondendo scrollbar padrão para um visual mais limpo */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(230, 57, 70, 0.3);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #E63946;
+        }
+
+        /* Classes Utilitárias para o Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 77, 77, 0.08);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 32px 0 rgba(230, 57, 70, 0.15);
+            border-radius: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .glass-input {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #F8F9FA;
+            transition: all 0.3s ease;
+        }
+        .glass-input:focus {
+            outline: none;
+            border-color: #FF4D4D;
+            box-shadow: 0 0 10px rgba(255, 77, 77, 0.3);
+            background: rgba(255, 77, 77, 0.05);
+        }
+
+        /* Ambient Orbs para destacar o blur */
+        .ambient-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            z-index: -1;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen relative font-sans selection:bg-accent selection:text-white flex overflow-hidden">
+
+    <div class="ambient-orb bg-accent/20 w-[500px] h-[500px] top-[-10%] left-[-10%]"></div>
+    <div class="ambient-orb bg-accentLight/10 w-[600px] h-[600px] bottom-[-20%] right-[-10%]"></div>
+
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-80 glass-panel border-l-0 border-y-0 rounded-l-none transform -translate-x-full transition-transform duration-300 z-50 flex flex-col p-6">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-xl font-semibold flex items-center gap-2">
+                <i class="ph ph-folder-notch text-accent"></i> GDD Workspace
+            </h2>
+            <button onclick="toggleSidebar()" class="text-textSec hover:text-accent transition-colors">
+                <i class="ph ph-x text-2xl"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto pr-2">
+            <!-- Diretório de Salvamento -->
+            <div class="mb-8">
+                <h3 class="text-sm font-medium text-textSec mb-3 uppercase tracking-wider">Diretório Atual</h3>
+                <div class="glass-panel p-3 text-sm flex items-center gap-3 cursor-pointer hover:border-accent/50 group">
+                    <i class="ph ph-hard-drives text-accentLight group-hover:text-white transition-colors"></i>
+                    <span class="truncate text-textSec group-hover:text-white transition-colors">C:/Projetos/Jogos/GDDs</span>
+                </div>
+            </div>
+
+            <!-- Arquivos Antigos -->
+            <div>
+                <h3 class="text-sm font-medium text-textSec mb-3 uppercase tracking-wider">Arquivos Recentes</h3>
+                <ul class="space-y-2">
+                    <li class="glass-panel p-3 cursor-pointer hover:bg-accent/20 hover:border-accent/50 transition-all flex items-center gap-3">
+                        <i class="ph ph-file-text text-textSec"></i>
+                        <div class="flex flex-col">
+                            <span class="text-sm font-medium">Projeto_Neon.gdd</span>
+                            <span class="text-xs text-textSec">Ontem, 14:32</span>
+                        </div>
+                    </li>
+                    <li class="glass-panel p-3 cursor-pointer hover:bg-accent/20 hover:border-accent/50 transition-all flex items-center gap-3">
+                        <i class="ph ph-file-text text-textSec"></i>
+                        <div class="flex flex-col">
+                            <span class="text-sm font-medium">RPG_Fantasia_V2.gdd</span>
+                            <span class="text-xs text-textSec">20/04/2026</span>
+                        </div>
+                    </li>
+                    <li class="glass-panel p-3 cursor-pointer hover:bg-accent/20 hover:border-accent/50 transition-all flex items-center gap-3">
+                        <i class="ph ph-file-text text-textSec"></i>
+                        <div class="flex flex-col">
+                            <span class="text-sm font-medium">Shooter_Concept.gdd</span>
+                            <span class="text-xs text-textSec">18/04/2026</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Overlay escuro ao abrir menu -->
+    <div id="overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 z-40"></div>
+
+    <main class="flex-1 flex flex-col h-screen relative z-10 w-full max-w-7xl mx-auto px-6 py-4">
+        
+        <!-- Header / Toolbar Topo -->
+        <header class="glass-panel w-full p-4 mb-6 flex items-center justify-between shadow-glass rounded-2xl">
+            <!-- Controles Esquerdos -->
+            <div class="flex items-center gap-4">
+                <button onclick="toggleSidebar()" class="w-10 h-10 rounded-xl bg-black/20 hover:bg-accent/20 border border-white/10 flex items-center justify-center transition-all text-textMain hover:text-white hover:border-accent/50 group">
+                    <i class="ph ph-list text-xl group-hover:scale-110 transition-transform"></i>
+                </button>
+                <div class="flex items-center gap-2">
+                    <button class="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-textSec hover:text-white transition-colors">
+                        <i class="ph ph-caret-left text-xl"></i>
+                    </button>
+                    <button class="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-textSec hover:text-white transition-colors opacity-50 cursor-not-allowed">
+                        <i class="ph ph-caret-right text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Motor de Busca -->
+            <div class="flex-1 max-w-xl mx-4 relative">
+                <i class="ph ph-magnifying-glass absolute left-4 top-1/2 transform -translate-y-1/2 text-textSec"></i>
+                <input type="text" id="searchInput" placeholder="Buscar modelos de jogos famosos..." 
+                       class="w-full glass-input rounded-xl py-2.5 pl-11 pr-4 text-sm font-medium placeholder-textSec/70">
+            </div>
+
+            <!-- Profile/Ações Rapidas -->
+            <div class="flex items-center gap-3">
+                <button class="glass-panel px-4 py-2 text-sm font-medium hover:bg-accent/20 hover:border-accent transition-colors flex items-center gap-2">
+                    <i class="ph ph-plus-circle text-accentLight"></i> Novo GDD
+                </button>
+            </div>
+        </header>
+
+        <div class="flex-1 flex gap-6 overflow-hidden pb-4">
+            
+            <!-- Coluna Esquerda: Mini Formulário de Identificação -->
+            <section class="w-80 flex flex-col gap-4">
+                <div class="glass-panel p-6 h-full flex flex-col">
+                    <div class="mb-6 flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-black flex items-center justify-center border border-accent/50 shadow-glow">
+                            <i class="ph ph-user text-white"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-semibold text-lg">Identificação</h2>
+                            <p class="text-xs text-textSec">Dados do autor do documento</p>
+                        </div>
+                    </div>
+
+                    <form class="flex flex-col gap-4 flex-1">
+                        <div>
+                            <label class="block text-xs font-medium text-textSec mb-1 ml-1">Nome Completo</label>
+                            <input type="text" placeholder="Ex: Hideo Kojima" class="w-full glass-input rounded-lg py-2 px-3 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-textSec mb-1 ml-1">Função (Role)</label>
+                            <select class="w-full glass-input rounded-lg py-2 px-3 text-sm appearance-none cursor-pointer">
+                                <option class="bg-appBg text-textMain">Game Designer</option>
+                                <option class="bg-appBg text-textMain">Level Designer</option>
+                                <option class="bg-appBg text-textMain">Programador</option>
+                                <option class="bg-appBg text-textMain">Produtor</option>
+                                <option class="bg-appBg text-textMain">Indie Solo</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-textSec mb-1 ml-1">Estúdio / Empresa</label>
+                            <input type="text" placeholder="Ex: Kojima Productions" class="w-full glass-input rounded-lg py-2 px-3 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-textSec mb-1 ml-1">Nome do Projeto (WIP)</label>
+                            <input type="text" placeholder="Ex: Death Stranding 2" class="w-full glass-input rounded-lg py-2 px-3 text-sm border-accent/30 focus:border-accent">
+                        </div>
+
+                        <div class="mt-auto">
+                            <button type="button" class="w-full bg-accent hover:bg-accentLight text-white font-medium py-3 rounded-xl shadow-glow transition-all active:scale-95 flex justify-center items-center gap-2">
+                                <i class="ph ph-floppy-disk"></i> Salvar Identidade
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Coluna Direita: Cards de Jogos para Base do GDD -->
+            <section class="flex-1 flex flex-col">
+                <div class="mb-4 ml-1 flex justify-between items-end">
+                    <div>
+                        <h2 class="text-xl font-bold tracking-wide">Templates por Gênero</h2>
+                        <p class="text-sm text-textSec">Selecione um jogo famoso para basear a estrutura do seu GDD.</p>
+                    </div>
+                </div>
+
+                <!-- Grid Scrollável -->
+                <div class="flex-1 overflow-y-auto pr-2 pb-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="gamesGrid">
+                        <!-- Card: Elden Ring -->
+                        <div class="game-card glass-panel group cursor-pointer overflow-hidden flex flex-col h-72 hover:border-accent/50 hover:shadow-glass hover:-translate-y-1">
+                            <div class="h-36 w-full relative overflow-hidden bg-black/40">
+                                <!-- Usando Placeholders visuais para representar os jogos -->
+                                <img src="https://images.unsplash.com/photo-1605806616949-1e87b487cb2a?q=80&w=800&auto=format&fit=crop" alt="Fantasy RPG" class="w-full h-full object-cover opacity-60 group-hover:scale-110 group-hover:opacity-80 transition-all duration-500">
+                                <div class="absolute top-2 right-2 bg-black/60 backdrop-blur-md px-2 py-1 rounded text-[10px] font-bold border border-white/10 text-accentLight">ACTION RPG</div>
+                            </div>
+                            <div class="p-4 flex flex-col flex-1">
+                                <h3 class="font-bold text-lg mb-1 text-white group-hover:text-accentLight transition-colors">Elden Ring</h3>
+                                <p class="text-xs text-textSec line-clamp-2">Template focado em mundo aberto, lore em itens, design de chefes complexos e combate punitivo.</p>
+                                <div class="mt-auto pt-4">
+                                    <button class="w-full glass-panel py-2 text-sm font-medium hover:bg-accent text-white transition-colors border-white/10 hover:border-accent">Usar Estrutura</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card: Baldur's Gate 3 -->
+                        <div class="game-card glass-panel group cursor-pointer overflow-hidden flex flex-col h-72 hover:border-accent/50 hover:shadow-glass hover:-translate-y-1">
+                            <div class="h-36 w-full relative overflow-hidden bg-black/40">
+                                <img src="https://images.unsplash.com/photo-1614294149010-950b698f72c0?q=80&w=800&auto=format&fit=crop" alt="cRPG" class="w-full h-full object-cover opacity-60 group-hover:scale-110 group-hover:opacity-80 transition-all duration-500">
+                                <div class="absolute top-2 right-2 bg-black/60 backdrop-blur-md px-2 py-1 rounded text-[10px] font-bold border border-white/10 text-accentLight">cRPG</div>
+                            </div>
+                            <div class="p-4 flex flex-col flex-1">
+                                <h3 class="font-bold text-lg mb-1 text-white group-hover:text-accentLight transition-colors">Baldur's Gate 3</h3>
+                                <p class="text-xs text-textSec line-clamp-2">Focado em ramificações narrativas, árvores de diálogo densas, companion system e combate em turnos.</p>
+                                <div class="mt-auto pt-4">
+                                    <button class="w-full glass-panel py-2 text-sm font-medium hover:bg-accent text-white transition-colors border-white/10 hover:border-accent">Usar Estrutura</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card: Hades II -->
+                        <div class="game-card glass-panel group cursor-pointer overflow-hidden flex flex-col h-72 hover:border-accent/50 hover:shadow-glass hover:-translate-y-1">
+                            <div class="h-36 w-full relative overflow-hidden bg-black/40">
+                                <img src="https://images.unsplash.com/photo-1552820728-8b83bb6b773f?q=80&w=800&auto=format&fit=crop" alt="Roguelite" class="w-full h-full object-cover opacity-60 group-hover:scale-110 group-hover:opacity-80 transition-all duration-500">
+                                <div class="absolute top-2 right-2 bg-black/60 backdrop-blur-md px-2 py-1 rounded text-[10px] font-bold border border-white/10 text-accentLight">ROGUELITE</div>
+                            </div>
+                            <div class="p-4 flex flex-col flex-1">
+                                <h3 class="font-bold text-lg mb-1 text-white group-hover:text-accentLight transition-colors">Hades II</h3>
+                                <p class="text-xs text-textSec line-clamp-2">Estrutura para progressão meta-game, sinergia de builds (boons), level design procedural e diálogos reativos.</p>
+                                <div class="mt-auto pt-4">
+                                    <button class="w-full glass-panel py-2 text-sm font-medium hover:bg-accent text-white transition-colors border-white/10 hover:border-accent">Usar Estrutura</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card: Cyberpunk 2077 -->
+                        <div class="game-card glass-panel group cursor-pointer overflow-hidden flex flex-col h-72 hover:border-accent/50 hover:shadow-glass hover:-translate-y-1">
+                            <div class="h-36 w-full relative overflow-hidden bg-black/40">
+                                <img src="https://images.unsplash.com/photo-1555680202-c86f0e12f086?q=80&w=800&auto=format&fit=crop" alt="Cyberpunk" class="w-full h-full object-cover opacity-60 group-hover:scale-110 group-hover:opacity-80 transition-all duration-500">
+                                <div class="absolute top-2 right-2 bg-black/60 backdrop-blur-md px-2 py-1 rounded text-[10px] font-bold border border-white/10 text-accentLight">FPS RPG</div>
+                            </div>
+                            <div class="p-4 flex flex-col flex-1">
+                                <h3 class="font-bold text-lg mb-1 text-white group-hover:text-accentLight transition-colors">Cyberpunk 2077</h3>
+                                <p class="text-xs text-textSec line-clamp-2">Template para mundo aberto urbano, design de quests imersivas, hacking systems e veículos.</p>
+                                <div class="mt-auto pt-4">
+                                    <button class="w-full glass-panel py-2 text-sm font-medium hover:bg-accent text-white transition-colors border-white/10 hover:border-accent">Usar Estrutura</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                         <!-- Card: Hollow Knight -->
+                         <div class="game-card glass-panel group cursor-pointer overflow-hidden flex flex-col h-72 hover:border-accent/50 hover:shadow-glass hover:-translate-y-1">
+                            <div class="h-36 w-full relative overflow-hidden bg-black/40">
+                                <img src="https://images.unsplash.com/photo-1534423861386-85a16f5d13fd?q=80&w=800&auto=format&fit=crop" alt="Metroidvania" class="w-full h-full object-cover opacity-60 group-hover:scale-110 group-hover:opacity-80 transition-all duration-500">
+                                <div class="absolute top-2 right-2 bg-black/60 backdrop-blur-md px-2 py-1 rounded text-[10px] font-bold border border-white/10 text-accentLight">METROIDVANIA</div>
+                            </div>
+                            <div class="p-4 flex flex-col flex-1">
+                                <h3 class="font-bold text-lg mb-1 text-white group-hover:text-accentLight transition-colors">Hollow Knight</h3>
+                                <p class="text-xs text-textSec line-clamp-2">Design de mapas interconectados, gating por habilidades, economia de alma e boss fights 2D.</p>
+                                <div class="mt-auto pt-4">
+                                    <button class="w-full glass-panel py-2 text-sm font-medium hover:bg-accent text-white transition-colors border-white/10 hover:border-accent">Usar Estrutura</button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        // Função para alternar o Menu Hambúrguer (Sidebar)
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            
+            if (sidebar.classList.contains('-translate-x-full')) {
+                // Abrir
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('opacity-0', 'pointer-events-none');
+                overlay.classList.add('opacity-100');
+            } else {
+                // Fechar
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.remove('opacity-100');
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        // Lógica simples do Motor de Busca
+        const searchInput = document.getElementById('searchInput');
+        const gamesGrid = document.getElementById('gamesGrid');
+        const cards = document.querySelectorAll('.game-card');
+
+        searchInput.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            
+            cards.forEach(card => {
+                const title = card.querySelector('h3').innerText.toLowerCase();
+                const category = card.querySelector('.absolute').innerText.toLowerCase();
+                
+                if (title.includes(term) || category.includes(term)) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+
+        // Previne refresh no submit do mini form
+        document.querySelector('form').addEventListener('submit', (e) => {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>
