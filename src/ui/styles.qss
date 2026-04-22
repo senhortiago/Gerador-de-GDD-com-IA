@@ -1,0 +1,56 @@
+/* styles.qss */
+QWidget {
+    font-family: 'Inter', 'Roboto', 'Segoe UI', sans-serif;
+    color: #F8F9FA;
+}
+
+#MainWindow {
+    background-color: #1A0B0C;
+}
+
+/* Glass Panels */
+.GlassPanel {
+    background-color: rgba(255, 77, 77, 25);
+    border: 1px solid rgba(255, 255, 255, 38);
+    border-radius: 15px;
+}
+
+/* Inputs */
+QLineEdit, QComboBox {
+    background-color: rgba(0, 0, 0, 51);
+    border: 1px solid rgba(255, 255, 255, 25);
+    color: #F8F9FA;
+    border-radius: 8px;
+    padding: 8px;
+}
+QLineEdit:focus, QComboBox:focus {
+    border: 1px solid #FF4D4D;
+    background-color: rgba(255, 77, 77, 12);
+}
+
+/* Buttons */
+QPushButton {
+    background-color: #E63946;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 10px;
+    font-weight: bold;
+}
+QPushButton:hover {
+    background-color: #FF4D4D;
+}
+QPushButton:pressed {
+    background-color: #A82833;
+}
+
+/* Titles */
+QLabel#TitleLabel {
+    font-size: 24px;
+    font-weight: bold;
+    color: #F8F9FA;
+}
+QLabel#SubtitleLabel {
+    font-size: 14px;
+    color: #A89F9F;
+}

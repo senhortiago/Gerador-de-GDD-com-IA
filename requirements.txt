@@ -4,3 +4,5 @@ python-dotenv
 requests
 pytest
 pytest-qt
+
+xhtml2pdf
