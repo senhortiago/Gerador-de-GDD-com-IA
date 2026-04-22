@@ -19,7 +19,7 @@ class GeminiService:
             temperature=0.7,
         )
         
-        self.model = genai.GenerativeModel('gemini-1.5-flash', generation_config=self.generation_config)
+        self.model = genai.GenerativeModel('gemini-2.5-flash', generation_config=self.generation_config)
 
     def _clean_json_string(self, raw_string: str) -> str:
         """Limpa marcações markdown de código antes do parse."""

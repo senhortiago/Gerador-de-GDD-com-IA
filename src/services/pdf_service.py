@@ -10,6 +10,7 @@ class PDFService:
         self.template = """
         <html>
         <head>
+            <meta charset="UTF-8">
             <style>
                 @page {{ size: A4; margin: 2cm; }}
                 body {{ font-family: Helvetica, Arial, sans-serif; color: #333; }}
@@ -47,8 +48,23 @@ class PDFService:
         Gera o GDD em formato PDF e salva no diretório especificado.
         Retorna o caminho completo do arquivo gerado.
         """
+        import unicodedata
+        import re
+
+        def remove_accents(input_str):
+            nfkd_form = unicodedata.normalize('NFKD', input_str)
+            return u"".join([c for c in nfkd_form if not unicodedata.combining(c)])
+
         primeiro_nome = aluno_nome.split(" ")[0] if aluno_nome else "Aluno"
-        jogo_nome = json_data.get("titulo", "Jogo").replace(" ", "")
+        primeiro_nome = remove_accents(primeiro_nome)
+        
+        jogo_nome_raw = json_data.get("titulo", "Jogo").replace(" ", "")
+        jogo_nome = remove_accents(jogo_nome_raw)
+        
+        # Limpar caracteres inválidos para arquivos no Windows
+        jogo_nome = re.sub(r'[^a-zA-Z0-9_-]', "", jogo_nome)
+        primeiro_nome = re.sub(r'[^a-zA-Z0-9_-]', "", primeiro_nome)
+        
         ano = datetime.now().strftime("%y")
         
         filename = f"GDD_{primeiro_nome}_{jogo_nome}_{level}_{ano}.pdf"
@@ -71,7 +87,7 @@ class PDFService:
         try:
             with open(filepath, "w+b") as result_file:
                 pisa_status = pisa.CreatePDF(
-                    html_content, dest=result_file
+                    html_content.encode('utf-8'), dest=result_file, encoding='utf-8'
                 )
             
             if pisa_status.err:

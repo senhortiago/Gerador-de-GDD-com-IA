@@ -8,14 +8,33 @@ logger = logging.getLogger(__name__)
 class IGDBService:
     BASE_URL = "https://api.igdb.com/v4"
 
-    def __init__(self, client_id: Optional[str] = None, access_token: Optional[str] = None):
+    def __init__(self, client_id: Optional[str] = None, client_secret: Optional[str] = None):
         self.client_id = client_id or os.getenv("TWITCH_CLIENT_ID")
-        self.access_token = access_token or os.getenv("TWITCH_ACCESS_TOKEN")
+        self.client_secret = client_secret or os.getenv("TWITCH_CLIENT_SECRET")
+        self.access_token = None
 
-        if not self.client_id or not self.access_token:
+        if not self.client_id or not self.client_secret:
             logger.warning("Credenciais da IGDB ausentes. A busca de jogos pode não funcionar.")
+        else:
+            self._generate_access_token()
+
+    def _generate_access_token(self):
+        url = "https://id.twitch.tv/oauth2/token"
+        data = {
+            "client_id": self.client_id,
+            "client_secret": self.client_secret,
+            "grant_type": "client_credentials"
+        }
+        try:
+            response = requests.post(url, data=data, timeout=10)
+            response.raise_for_status()
+            self.access_token = response.json().get("access_token")
+        except Exception as e:
+            logger.error(f"Falha ao gerar o access token da Twitch: {e}")
 
     def get_headers(self) -> dict:
+        if not self.access_token:
+            self._generate_access_token()
         return {
             "Client-ID": self.client_id,
             "Authorization": f"Bearer {self.access_token}"
@@ -52,8 +71,11 @@ class IGDBService:
             
             return results
         except requests.exceptions.RequestException as e:
-            logger.error("Erro ao buscar jogos na IGDB. Detalhes de exceção suprimidos por segurança para não vazar tokens.")
-            raise Exception("Falha de conexão com a API IGDB") from e
+            error_msg = f"Erro na API IGDB."
+            if hasattr(e, 'response') and e.response is not None:
+                error_msg += f" Status: {e.response.status_code}. Detalhes: {e.response.text}"
+            logger.error(error_msg)
+            raise Exception(f"Falha de conexão com a API IGDB: {error_msg}") from e
 
     def download_cover(self, url: str) -> Optional[bytes]:
         """

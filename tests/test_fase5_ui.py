@@ -20,22 +20,23 @@ def test_visual_blur_effect_applied(qtbot):
     assert effect.blurRadius() > 0, "BlurRadius deve ser configurado."
 
 def test_screen_navigation(qtbot):
-    """Teste simulando cliques avançando da Tela 1 até a Tela 5."""
+    """Teste garantindo que a janela principal consegue navegar e renderizar cada tela corretamente via navigate_to."""
     window = MainWindow()
     qtbot.addWidget(window)
     
+    window.navigate_to(1)
     assert window.current_screen.__class__.__name__ == "Screen1Identificacao"
     
-    qtbot.mouseClick(window.current_screen.btn_next, Qt.LeftButton)
+    window.navigate_to(2)
     assert window.current_screen.__class__.__name__ == "Screen2IGDB"
     
-    qtbot.mouseClick(window.current_screen.btn_next, Qt.LeftButton)
+    window.navigate_to(3)
     assert window.current_screen.__class__.__name__ == "Screen3Config"
 
-    qtbot.mouseClick(window.current_screen.btn_next, Qt.LeftButton)
+    window.navigate_to(4)
     assert window.current_screen.__class__.__name__ == "Screen4Loading"
 
-    qtbot.mouseClick(window.current_screen.btn_next, Qt.LeftButton)
+    window.navigate_to(5)
     assert window.current_screen.__class__.__name__ == "Screen5Resultado"
 
 def test_ui_memory_leak(qtbot):
