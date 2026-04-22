@@ -43,32 +43,33 @@ class PDFService:
         </html>
         """
 
-    def generate_pdf(self, aluno_nome: str, json_data: dict, level: str, output_dir: str) -> str:
+    def generate_pdf(self, aluno_nome: str, json_data: dict, level: str, output_dir: str = None, filepath: str = None) -> str:
         """
-        Gera o GDD em formato PDF e salva no diretório especificado.
+        Gera o GDD em formato PDF e salva no arquivo/diretório especificado.
         Retorna o caminho completo do arquivo gerado.
         """
-        import unicodedata
-        import re
+        if not filepath:
+            import unicodedata
+            import re
 
-        def remove_accents(input_str):
-            nfkd_form = unicodedata.normalize('NFKD', input_str)
-            return u"".join([c for c in nfkd_form if not unicodedata.combining(c)])
+            def remove_accents(input_str):
+                nfkd_form = unicodedata.normalize('NFKD', input_str)
+                return u"".join([c for c in nfkd_form if not unicodedata.combining(c)])
 
-        primeiro_nome = aluno_nome.split(" ")[0] if aluno_nome else "Aluno"
-        primeiro_nome = remove_accents(primeiro_nome)
-        
-        jogo_nome_raw = json_data.get("titulo", "Jogo").replace(" ", "")
-        jogo_nome = remove_accents(jogo_nome_raw)
-        
-        # Limpar caracteres inválidos para arquivos no Windows
-        jogo_nome = re.sub(r'[^a-zA-Z0-9_-]', "", jogo_nome)
-        primeiro_nome = re.sub(r'[^a-zA-Z0-9_-]', "", primeiro_nome)
-        
-        ano = datetime.now().strftime("%y")
-        
-        filename = f"GDD_{primeiro_nome}_{jogo_nome}_{level}_{ano}.pdf"
-        filepath = os.path.join(output_dir, filename)
+            primeiro_nome = aluno_nome.split(" ")[0] if aluno_nome else "Aluno"
+            primeiro_nome = remove_accents(primeiro_nome)
+            
+            jogo_nome_raw = json_data.get("titulo", "Jogo").replace(" ", "")
+            jogo_nome = remove_accents(jogo_nome_raw)
+            
+            # Limpar caracteres inválidos para arquivos no Windows
+            jogo_nome = re.sub(r'[^a-zA-Z0-9_-]', "", jogo_nome)
+            primeiro_nome = re.sub(r'[^a-zA-Z0-9_-]', "", primeiro_nome)
+            
+            ano = datetime.now().strftime("%y")
+            
+            filename = f"GDD_{primeiro_nome}_{jogo_nome}_{level}_{ano}.pdf"
+            filepath = os.path.join(output_dir, filename)
 
         mecanicas = json_data.get("mecanicas", [])
         mecanicas_html = "".join([f"<li>{m}</li>" for m in mecanicas]) if mecanicas else "<li>Nenhuma mecânica especificada.</li>"

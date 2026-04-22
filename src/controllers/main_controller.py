@@ -119,12 +119,34 @@ class MainController:
             screen.resultado_text.setText(f"GDD Gerado com Sucesso: {titulo}\n\nO documento está pronto para ser salvo.")
 
     def handle_save_pdf(self):
-        directory = QFileDialog.getExistingDirectory(self.window, "Selecione a Pasta do Projeto")
-        if directory:
+        import unicodedata
+        import re
+        from datetime import datetime
+        
+        def remove_accents(input_str):
+            nfkd_form = unicodedata.normalize('NFKD', input_str)
+            return u"".join([c for c in nfkd_form if not unicodedata.combining(c)])
+
+        # Gerar o nome padrão sugerido para a janela de salvar
+        aluno_nome = self.session.nome
+        primeiro_nome = aluno_nome.split(" ")[0] if aluno_nome else "Aluno"
+        primeiro_nome = remove_accents(primeiro_nome)
+        
+        jogo_nome_raw = self.session.gdd_result.get("titulo", "Jogo").replace(" ", "") if self.session.gdd_result else "Jogo"
+        jogo_nome = remove_accents(jogo_nome_raw)
+        
+        jogo_nome = re.sub(r'[^a-zA-Z0-9_-]', "", jogo_nome)
+        primeiro_nome = re.sub(r'[^a-zA-Z0-9_-]', "", primeiro_nome)
+        
+        ano = datetime.now().strftime("%y")
+        default_filename = f"GDD_{primeiro_nome}_{jogo_nome}_{self.session.level}_{ano}.pdf"
+
+        filepath, _ = QFileDialog.getSaveFileName(self.window, "Salvar GDD", default_filename, "Arquivos PDF (*.pdf)")
+        if filepath:
             service = PDFService()
             try:
-                service.generate_pdf(self.session.nome, self.session.gdd_result, self.session.level, directory)
-                QMessageBox.information(self.window, "Sucesso", "PDF salvo com sucesso na pasta do projeto!")
+                service.generate_pdf(self.session.nome, self.session.gdd_result, self.session.level, filepath=filepath)
+                QMessageBox.information(self.window, "Sucesso", "PDF salvo com sucesso!")
             except Exception as e:
                 QMessageBox.critical(self.window, "Erro", str(e))
 
