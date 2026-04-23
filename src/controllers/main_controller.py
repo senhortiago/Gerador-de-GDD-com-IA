@@ -1,5 +1,5 @@
 from PySide6.QtWidgets import QMessageBox, QFileDialog
-from src.controllers.workers import IGDBWorker, GeminiWorker
+from src.controllers.workers import IGDBWorker, GeminiWorker, IGDBPopularWorker
 from src.services.pdf_service import PDFService
 from src.ui.main_window import MainWindow
 
@@ -22,22 +22,48 @@ class MainController:
         self.window = main_window
         self.session = Session()
         self.igdb_worker = None
+        self.popular_worker = None
         self.gemini_worker = None
+        self._running_workers = set()
         
         # Connect Signals
         self._connect_signals()
+        
+        # Initial Load: Popular Games
+        self.load_popular_games()
+
+    def _safe_start_worker(self, worker, success_callback, error_callback=None):
+        """Starts a worker and ensures it's not GC'd until finished."""
+        self._running_workers.add(worker)
+        worker.finished.connect(success_callback)
+        if error_callback:
+            worker.error.connect(error_callback)
+        
+        # Cleanup when finished
+        worker.finished.connect(lambda *args: self._cleanup_worker(worker))
+        if error_callback:
+            worker.error.connect(lambda *args: self._cleanup_worker(worker))
+            
+        worker.start()
+
+    def _cleanup_worker(self, worker):
+        """Removes worker from running set and schedules deletion."""
+        if worker in self._running_workers:
+            self._running_workers.remove(worker)
+        worker.deleteLater()
         
     def _connect_signals(self):
         # Form validation
         self.window.form_panel.input_nome.textChanged.connect(self.validate_form)
         self.window.form_panel.input_idade.textChanged.connect(self.validate_form)
         self.window.form_panel.input_tempo.textChanged.connect(self.validate_form)
-        self.window.game_selector.list_games.itemSelectionChanged.connect(self.validate_form)
+        self.window.game_selector.selectionChanged.connect(self.validate_form)
         
         # Action Buttons
         self.window.form_panel.btn_generate.clicked.connect(self.handle_generate_click)
         self.window.game_selector.btn_search.clicked.connect(self.handle_igdb_search)
         self.window.game_selector.input_search.returnPressed.connect(self.handle_igdb_search)
+        self.window.game_selector.input_search.textChanged.connect(self.handle_autocomplete_trigger)
         
         # Result panel buttons
         self.window.result_panel.btn_save.clicked.connect(self.handle_save_pdf)
@@ -48,27 +74,47 @@ class MainController:
         nome = self.window.form_panel.input_nome.text().strip()
         idade = self.window.form_panel.input_idade.text().strip()
         tempo = self.window.form_panel.input_tempo.text().strip()
-        jogos = self.window.game_selector.list_games.selectedItems()
+        jogos = self.window.game_selector.selected_games_data
         
         is_valid = bool(nome and idade and tempo and jogos)
         self.window.form_panel.btn_generate.setEnabled(is_valid)
 
+    def load_popular_games(self):
+        worker = IGDBPopularWorker(limit=10)
+        self._safe_start_worker(worker, self.on_popular_success)
+
+    def on_popular_success(self, results):
+        self.window.game_selector.clear_results()
+        self.window.game_selector.results_label.setText("Sugestões para você")
+        names = []
+        for r in results:
+            self.window.game_selector.add_result_card(r)
+            names.append(r['name'])
+        self.window.game_selector.update_autocomplete(names)
+
     def handle_igdb_search(self):
         query = self.window.game_selector.input_search.text().strip()
         if not query:
+            self.load_popular_games()
             return
             
         self.window.game_selector.btn_search.setEnabled(False)
-        self.igdb_worker = IGDBWorker(query)
-        self.igdb_worker.finished.connect(self.on_igdb_success)
-        self.igdb_worker.error.connect(self.on_igdb_error)
-        self.igdb_worker.start()
+        worker = IGDBWorker(query)
+        self._safe_start_worker(worker, self.on_igdb_success, self.on_igdb_error)
 
     def on_igdb_success(self, results):
-        self.window.game_selector.list_games.clear()
+        self.window.game_selector.clear_results()
+        self.window.game_selector.results_label.setText(f"Resultados para: {self.window.game_selector.input_search.text()}")
+        names = []
         for r in results:
-            self.window.game_selector.list_games.addItem(r['name'])
+            self.window.game_selector.add_result_card(r)
+            names.append(r['name'])
+        # Optionally update autocomplete with search results too
         self.window.game_selector.btn_search.setEnabled(True)
+
+    def handle_autocomplete_trigger(self, text):
+        # We could trigger a search for autocomplete here, but for now we'll use what we have
+        pass
 
     def on_igdb_error(self, err):
         QMessageBox.warning(self.window, "Erro", f"Falha ao buscar IGDB: {err}")
@@ -84,23 +130,21 @@ class MainController:
         self.session.plataforma = self.window.form_panel.combo_plataforma.currentText()
         self.session.engine = self.window.form_panel.combo_engine.currentText()
         
-        selected = self.window.game_selector.list_games.selectedItems()
-        self.session.jogos_selecionados = [i.text() for i in selected]
+        selected = self.window.game_selector.selected_games_data
+        self.session.jogos_selecionados = [g['name'] for g in selected]
         
         # Start generation
         self.window.show_loading(True)
         self.run_gemini()
 
     def run_gemini(self):
-        self.gemini_worker = GeminiWorker(
+        worker = GeminiWorker(
             self.session.nome, 
             self.session.idade, 
             self.session.plataforma, 
             self.session.jogos_selecionados
         )
-        self.gemini_worker.finished.connect(self.on_gemini_success)
-        self.gemini_worker.error.connect(self.on_gemini_error)
-        self.gemini_worker.start()
+        self._safe_start_worker(worker, self.on_gemini_success, self.on_gemini_error)
 
     def on_gemini_success(self, result):
         self.session.gdd_result = result
@@ -159,6 +203,9 @@ class MainController:
         self.window.form_panel.input_nome.clear()
         self.window.form_panel.input_idade.clear()
         self.window.form_panel.input_tempo.clear()
-        self.window.game_selector.list_games.clear()
+        self.window.game_selector.selected_games_data = []
+        self.window.game_selector.update_selected_ui()
+        self.window.game_selector.clear_results()
         self.window.game_selector.input_search.clear()
+        self.load_popular_games()
         self.validate_form()

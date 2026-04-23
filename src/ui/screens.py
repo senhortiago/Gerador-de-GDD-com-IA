@@ -1,11 +1,135 @@
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QLabel, 
                              QPushButton, QLineEdit, QComboBox, QGraphicsBlurEffect, 
-                             QListWidget, QAbstractItemView, QHBoxLayout, QFrame, QGraphicsDropShadowEffect)
-from PySide6.QtGui import QColor, QIcon
-from PySide6.QtCore import Qt, QSize
+                             QListWidget, QAbstractItemView, QHBoxLayout, QFrame, QGraphicsDropShadowEffect,
+                             QScrollArea, QCompleter)
+from PySide6.QtGui import QColor, QIcon, QPixmap, QImage
+from PySide6.QtCore import Qt, QSize, Signal, QThread
 import os
+import requests
 
 ASSETS_DIR = os.path.join(os.path.dirname(__file__), "assets")
+
+class ImageLoader(QThread):
+    finished = Signal(bytes)
+    
+    def __init__(self, url):
+        super().__init__()
+        self.url = url
+        
+    def run(self):
+        try:
+            if self.url:
+                resp = requests.get(self.url, timeout=5)
+                if resp.status_code == 200:
+                    self.finished.emit(resp.content)
+        except:
+            pass
+
+class GameCard(QFrame):
+    selected = Signal(dict, bool) # data, is_selected
+    _active_loaders = set() # Keep loaders alive until they finish
+    
+    def __init__(self, game_data, parent=None):
+        super().__init__(parent)
+        self.game_data = game_data
+        self.is_selected = False
+        self.setObjectName("GameCard")
+        self.setFixedWidth(240)
+        self.setFixedHeight(320)
+        
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setSpacing(8)
+        
+        # Cover Image
+        self.img_label = QLabel()
+        self.img_label.setFixedSize(220, 130)
+        self.img_label.setScaledContents(True)
+        self.img_label.setStyleSheet("background-color: #2D2D2D; border-radius: 12px;")
+        self.img_label.setAlignment(Qt.AlignCenter)
+        self.img_label.setText("Carregando...")
+        layout.addWidget(self.img_label)
+        
+        # Title
+        self.title_label = QLabel(game_data['name'])
+        self.title_label.setObjectName("CardTitle")
+        self.title_label.setWordWrap(True)
+        self.title_label.setStyleSheet("font-weight: bold; font-size: 14px;")
+        layout.addWidget(self.title_label)
+        
+        # Summary
+        summary_text = game_data.get('summary', 'Sem descrição.')
+        self.summary_label = QLabel(summary_text)
+        self.summary_label.setObjectName("CardSummary")
+        self.summary_label.setWordWrap(True)
+        self.summary_label.setStyleSheet("font-size: 11px; color: #A89F9F;")
+        self.summary_label.setFixedHeight(60)
+        self.summary_label.setAlignment(Qt.AlignTop)
+        layout.addWidget(self.summary_label)
+        
+        layout.addStretch()
+        
+        # Select Button
+        self.btn_select = QPushButton("Selecionar")
+        self.btn_select.setFixedHeight(35)
+        self.btn_select.setCursor(Qt.PointingHandCursor)
+        self.btn_select.clicked.connect(self.toggle_selection)
+        layout.addWidget(self.btn_select)
+        
+        # Load Image
+        if game_data.get('cover_url'):
+            loader = ImageLoader(game_data['cover_url'])
+            self._active_loaders.add(loader)
+            loader.finished.connect(self.set_image)
+            
+            # Cleanup: remove from set and deleteLater
+            loader.finished.connect(lambda _, l=loader: self._cleanup_loader(l))
+            loader.start()
+        else:
+            self.img_label.setText("Sem Imagem")
+
+    def _cleanup_loader(self, loader):
+        if loader in self._active_loaders:
+            self._active_loaders.remove(loader)
+        loader.deleteLater()
+
+    def set_image(self, data):
+        pixmap = QPixmap()
+        pixmap.loadFromData(data)
+        pixmap = pixmap.scaled(220, 130, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+        
+        # Create rounded mask
+        rounded_pixmap = QPixmap(pixmap.size())
+        rounded_pixmap.fill(Qt.transparent)
+        
+        from PySide6.QtGui import QPainter, QPainterPath
+        painter = QPainter(rounded_pixmap)
+        painter.setRenderHint(QPainter.Antialiasing)
+        path = QPainterPath()
+        path.addRoundedRect(0, 0, pixmap.width(), pixmap.height(), 12, 12)
+        painter.setClipPath(path)
+        painter.drawPixmap(0, 0, pixmap)
+        painter.end()
+        
+        self.img_label.setPixmap(rounded_pixmap)
+
+    def toggle_selection(self):
+        self.is_selected = not self.is_selected
+        if self.is_selected:
+            self.btn_select.setText("Remover")
+            self.btn_select.setObjectName("SelectedBtn")
+            self.setProperty("selected", True)
+        else:
+            self.btn_select.setText("Selecionar")
+            self.btn_select.setObjectName("")
+            self.setProperty("selected", False)
+        
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self.style().unpolish(self.btn_select)
+        self.style().polish(self.btn_select)
+        
+        self.selected.emit(self.game_data, self.is_selected)
 
 class GlassPanel(QWidget):
     def __init__(self, parent=None):
@@ -13,6 +137,7 @@ class GlassPanel(QWidget):
         
         # Container externo para a Sombra
         self.bg_widget = QFrame(self)
+        self.bg_widget.setObjectName("GlassPanelOuter")
         self.bg_widget.setAttribute(Qt.WA_StyledBackground)
         
         self.shadow = QGraphicsDropShadowEffect(self)
@@ -108,8 +233,12 @@ class IdentificationForm(GlassPanel):
         self.layout.addWidget(self.btn_generate)
 
 class GameSelector(QWidget):
+    selectionChanged = Signal()
+    
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.selected_games_data = [] # Stores complete data of selected games
+        
         self.main_layout = QVBoxLayout(self)
         self.main_layout.setContentsMargins(0, 0, 0, 0)
         self.main_layout.setSpacing(15)
@@ -132,6 +261,13 @@ class GameSelector(QWidget):
         search_layout = QHBoxLayout()
         self.input_search = QLineEdit()
         self.input_search.setPlaceholderText("Buscar modelos de jogos famosos...")
+        
+        # Autocomplete setup
+        self.completer = QCompleter([])
+        self.completer.setCaseSensitivity(Qt.CaseInsensitive)
+        self.completer.setFilterMode(Qt.MatchContains)
+        self.input_search.setCompleter(self.completer)
+        
         search_layout.addWidget(self.input_search)
         
         self.btn_search = QPushButton(" Buscar")
@@ -143,10 +279,114 @@ class GameSelector(QWidget):
         search_panel.content_widget.layout().addLayout(search_layout)
         self.main_layout.addWidget(search_panel)
         
-        # List area
-        self.list_games = QListWidget()
-        self.list_games.setSelectionMode(QAbstractItemView.MultiSelection)
-        self.main_layout.addWidget(self.list_games)
+        # Results area with Scroll
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setObjectName("GameScrollArea")
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        
+        self.scroll_content = QWidget()
+        self.scroll_layout = QVBoxLayout(self.scroll_content)
+        self.scroll_layout.setAlignment(Qt.AlignTop)
+        self.scroll_layout.setSpacing(20)
+        
+        # Section: Selected Games (Always visible if not empty)
+        self.selected_container = QWidget()
+        self.selected_layout = QVBoxLayout(self.selected_container)
+        self.selected_layout.setContentsMargins(0, 0, 0, 0)
+        self.selected_label = QLabel("Jogos Selecionados")
+        self.selected_label.setObjectName("SectionLabel")
+        self.selected_layout.addWidget(self.selected_label)
+        
+        self.selected_cards_area = QWidget()
+        self.selected_grid = QHBoxLayout(self.selected_cards_area)
+        self.selected_grid.setAlignment(Qt.AlignLeft)
+        self.selected_grid.setSpacing(15)
+        
+        self.scroll_selected = QScrollArea()
+        self.scroll_selected.setWidgetResizable(True)
+        self.scroll_selected.setFixedHeight(350)
+        self.scroll_selected.setWidget(self.selected_cards_area)
+        self.scroll_selected.setObjectName("CardsScrollInner")
+        self.scroll_selected.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        
+        self.selected_layout.addWidget(self.scroll_selected)
+        self.scroll_layout.addWidget(self.selected_container)
+        self.selected_container.hide()
+        
+        # Section: Suggestions / Search Results
+        self.results_container = QWidget()
+        self.results_layout = QVBoxLayout(self.results_container)
+        self.results_layout.setContentsMargins(0, 0, 0, 0)
+        self.results_label = QLabel("Sugestões para você")
+        self.results_label.setObjectName("SectionLabel")
+        self.results_layout.addWidget(self.results_label)
+        
+        # Using a Flow-like layout for cards (HBoxLayout in a list of rows or a grid)
+        # For simplicity, we'll use several QHBoxLayouts or a wrap-around logic
+        self.cards_area = QWidget()
+        self.cards_layout = QHBoxLayout(self.cards_area)
+        self.cards_layout.setAlignment(Qt.AlignLeft)
+        self.cards_layout.setSpacing(15)
+        self.scroll_cards = QScrollArea()
+        self.scroll_cards.setWidgetResizable(True)
+        self.scroll_cards.setFixedHeight(350)
+        self.scroll_cards.setWidget(self.cards_area)
+        self.scroll_cards.setObjectName("CardsScrollInner")
+        
+        self.results_layout.addWidget(self.scroll_cards)
+        self.scroll_layout.addWidget(self.results_container)
+        
+        self.scroll.setWidget(self.scroll_content)
+        self.main_layout.addWidget(self.scroll)
+
+    def clear_results(self):
+        while self.cards_layout.count():
+            item = self.cards_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+
+    def add_result_card(self, game_data):
+        card = GameCard(game_data)
+        # Check if already selected
+        if any(g['id'] == game_data['id'] for g in self.selected_games_data):
+            card.toggle_selection()
+            
+        card.selected.connect(self.handle_card_selection)
+        self.cards_layout.addWidget(card)
+
+    def handle_card_selection(self, data, is_selected):
+        if is_selected:
+            if not any(g['id'] == data['id'] for g in self.selected_games_data):
+                self.selected_games_data.append(data)
+        else:
+            self.selected_games_data = [g for g in self.selected_games_data if g['id'] != data['id']]
+        
+        self.update_selected_ui()
+        self.selectionChanged.emit()
+
+    def update_selected_ui(self):
+        # Clear selected grid
+        while self.selected_grid.count():
+            item = self.selected_grid.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        
+        if self.selected_games_data:
+            self.selected_container.show()
+            for game in self.selected_games_data:
+                # Mini card or just a chip? Let's use a small card
+                card = GameCard(game)
+                card.toggle_selection() # Set to selected state
+                card.selected.connect(self.handle_card_selection)
+                self.selected_grid.addWidget(card)
+        else:
+            self.selected_container.hide()
+
+    def update_autocomplete(self, names):
+        from PySide6.QtCore import QStringListModel
+        model = QStringListModel(names)
+        self.completer.setModel(model)
 
 class LoadingOverlay(QWidget):
     def __init__(self, parent=None):

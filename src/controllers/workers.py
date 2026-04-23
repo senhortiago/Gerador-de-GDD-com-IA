@@ -18,6 +18,22 @@ class IGDBWorker(QThread):
         except Exception as e:
             self.error.emit(str(e))
 
+class IGDBPopularWorker(QThread):
+    finished = Signal(list)
+    error = Signal(str)
+
+    def __init__(self, limit=10):
+        super().__init__()
+        self.limit = limit
+
+    def run(self):
+        try:
+            service = IGDBService()
+            results = service.get_popular_games(self.limit)
+            self.finished.emit(results)
+        except Exception as e:
+            self.error.emit(str(e))
+
 class GeminiWorker(QThread):
     finished = Signal(dict)
     error = Signal(str)
