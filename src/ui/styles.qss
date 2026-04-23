@@ -8,24 +8,80 @@ QWidget {
     background-color: #1A0B0C;
 }
 
+#TitleBar {
+    background-color: #1A0B0C;
+    border-bottom: 1px solid rgba(255, 255, 255, 25);
+}
+
 /* Glass Panels */
 .GlassPanel {
-    background-color: rgba(255, 77, 77, 25);
-    border: 1px solid rgba(255, 255, 255, 38);
-    border-radius: 15px;
+    background-color: rgba(255, 77, 77, 30);
+    border-radius: 16px;
+}
+
+#GlassPanelBorder {
+    border: 1px solid rgba(255, 255, 255, 45);
+    border-radius: 16px;
 }
 
 /* Inputs */
-QLineEdit, QComboBox {
-    background-color: rgba(0, 0, 0, 51);
+QLineEdit, QComboBox, QListWidget {
+    background-color: rgba(0, 0, 0, 80);
     border: 1px solid rgba(255, 255, 255, 25);
     color: #F8F9FA;
-    border-radius: 8px;
-    padding: 8px;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 13px;
 }
+
+QComboBox {
+    padding-right: 40px;
+}
+
+QLineEdit:hover, QComboBox:hover {
+    border: 1px solid rgba(255, 77, 77, 100);
+    background-color: rgba(255, 77, 77, 10);
+}
+
 QLineEdit:focus, QComboBox:focus {
     border: 1px solid #FF4D4D;
-    background-color: rgba(255, 77, 77, 12);
+    background-color: rgba(255, 77, 77, 15);
+}
+
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 35px;
+    border: none;
+    background: rgba(255, 255, 255, 5);
+    border-top-right-radius: 10px;
+    border-bottom-right-radius: 10px;
+}
+
+QComboBox::drop-down:hover {
+    background: rgba(230, 57, 70, 40);
+}
+
+QComboBox::down-arrow {
+    image: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNNyAxMEwxMiAxNUwxNyAxMCIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg==);
+    width: 16px;
+    height: 16px;
+}
+
+QComboBox::down-arrow:on {
+    top: 1px;
+    left: 1px;
+}
+
+QListWidget::item {
+    padding: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 10);
+}
+
+QListWidget::item:selected {
+    background-color: rgba(230, 57, 70, 100);
+    color: white;
+    border-radius: 8px;
 }
 
 /* Buttons */
@@ -33,24 +89,128 @@ QPushButton {
     background-color: #E63946;
     color: white;
     border: none;
-    border-radius: 10px;
-    padding: 10px;
+    border-radius: 12px;
+    padding: 12px 20px;
     font-weight: bold;
+    font-size: 14px;
 }
+
 QPushButton:hover {
     background-color: #FF4D4D;
 }
+
 QPushButton:pressed {
     background-color: #A82833;
+    padding-top: 13px;
+    padding-bottom: 11px;
+}
+
+QPushButton:disabled {
+    background-color: rgba(168, 159, 159, 50);
+    color: rgba(248, 249, 2FA, 80);
+}
+
+QPushButton#SecondaryButton {
+    background-color: transparent;
+    border: 1px solid rgba(255, 255, 255, 40);
+}
+
+QPushButton#SecondaryButton:hover {
+    background-color: rgba(255, 255, 255, 10);
 }
 
 /* Titles */
 QLabel#TitleLabel {
-    font-size: 24px;
+    font-size: 22px;
     font-weight: bold;
     color: #F8F9FA;
+    margin-bottom: 5px;
 }
+
 QLabel#SubtitleLabel {
-    font-size: 14px;
+    font-size: 13px;
     color: #A89F9F;
+    margin-bottom: 15px;
+}
+
+QLabel#FieldLabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: #A89F9F;
+    margin-top: 10px;
+    margin-left: 2px;
+}
+
+/* Custom Scrollbar */
+QScrollBar:vertical {
+    border: none;
+    background: transparent;
+    width: 8px;
+    margin: 0px;
+}
+
+QScrollBar::handle:vertical {
+    background: rgba(230, 57, 70, 60);
+    min-height: 20px;
+    border-radius: 4px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #E63946;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+/* Window Controls (macOS Style) */
+#CloseButton, #MinimizeButton, #MaximizeButton {
+    min-width: 16px;
+    max-width: 16px;
+    min-height: 16px;
+    max-height: 16px;
+    border-radius: 8px;
+    border: none;
+    padding: 0px;
+    margin: 0px;
+    font-family: 'Arial', sans-serif; /* Standard font for symbols */
+    font-size: 11px;
+    font-weight: bold;
+    color: transparent;
+    text-align: center;
+}
+
+#CloseButton {
+    background-color: #FF5F56;
+    padding-bottom: 1px; /* Visual centering for '×' */
+}
+#CloseButton:hover {
+    background-color: #FF7B72;
+    color: rgba(0, 0, 0, 150);
+}
+
+#MinimizeButton {
+    background-color: #FFBD2E;
+    padding-bottom: 2px; /* Visual centering for '–' */
+}
+#MinimizeButton:hover {
+    background-color: #FFD070;
+    color: rgba(0, 0, 0, 150);
+}
+
+#MaximizeButton {
+    background-color: #27C93F;
+    padding-bottom: 1px; /* Visual centering for '+' */
+}
+#MaximizeButton:hover {
+    background-color: #50D86A;
+    color: rgba(0, 0, 0, 150);
+}
+
+#LoadingOverlay {
+    background-color: rgba(0, 0, 0, 180); /* Dim the background */
+}
+
+#LoadingOverlay .GlassPanel {
+    background-color: rgba(26, 11, 12, 250); /* Almost fully solid */
+    border: 2px solid #E63946;
 }

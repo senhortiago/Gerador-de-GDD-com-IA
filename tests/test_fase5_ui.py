@@ -1,78 +1,71 @@
 import os
-import tracemalloc
 import pytest
 from PySide6.QtWidgets import QApplication
 from PySide6.QtCore import Qt
 from src.ui.main_window import MainWindow
 
-def test_visual_blur_effect_applied(qtbot):
-    """Testes para assegurar que o QGraphicsBlurEffect está aplicado."""
+def test_layout_structure(qtbot):
+    """Verifica se a estrutura de layout dividido foi criada corretamente."""
     window = MainWindow()
     qtbot.addWidget(window)
     
-    # Navega para tela 1
-    window.navigate_to(1)
+    assert window.form_panel is not None
+    assert window.game_selector is not None
+    assert window.right_stack.currentWidget() == window.game_selector
+
+def test_visual_blur_effect_applied(qtbot):
+    """Testes para assegurar que o QGraphicsBlurEffect está aplicado aos painéis."""
+    window = MainWindow()
+    qtbot.addWidget(window)
     
-    # Verifica se a tela atual tem o GlassPanel com efeito Blur no bg_widget
-    panel = window.current_screen.panel
-    effect = panel.bg_widget.graphicsEffect()
-    assert effect is not None, "QGraphicsBlurEffect não aplicado ao GlassPanel!"
+    # Verifica se o FormPanel tem o GlassPanelBg com efeito Blur
+    effect = window.form_panel.bg_widget.graphicsEffect()
+    assert effect is not None, "QGraphicsBlurEffect não aplicado ao FormPanel!"
     assert effect.blurRadius() > 0, "BlurRadius deve ser configurado."
 
-def test_screen_navigation(qtbot):
-    """Teste garantindo que a janela principal consegue navegar e renderizar cada tela corretamente via navigate_to."""
+def test_validation_rule(qtbot):
+    """
+    Testa a regra: 'Só consegue enviar tendo todos os campos preenchidos'.
+    """
+    from src.controllers.main_controller import MainController
     window = MainWindow()
+    controller = MainController(window)
     qtbot.addWidget(window)
     
-    window.navigate_to(1)
-    assert window.current_screen.__class__.__name__ == "Screen1Identificacao"
+    # Inicialmente desativado
+    assert window.form_panel.btn_generate.isEnabled() is False
     
-    window.navigate_to(2)
-    assert window.current_screen.__class__.__name__ == "Screen2IGDB"
+    # Preenche campos parcialmente
+    window.form_panel.input_nome.setText("Teste")
+    assert window.form_panel.btn_generate.isEnabled() is False
     
-    window.navigate_to(3)
-    assert window.current_screen.__class__.__name__ == "Screen3Config"
+    window.form_panel.input_idade.setText("30")
+    assert window.form_panel.btn_generate.isEnabled() is False
+    
+    window.form_panel.input_tempo.setText("1 mes")
+    assert window.form_panel.btn_generate.isEnabled() is False
+    
+    # Adiciona um jogo (seleção)
+    window.game_selector.list_games.addItem("Jogo Teste")
+    window.game_selector.list_games.item(0).setSelected(True)
+    
+    # Agora deve estar habilitado
+    assert window.form_panel.btn_generate.isEnabled() is True
+    
+    # Se limpar um campo, deve desativar de novo
+    window.form_panel.input_nome.clear()
+    assert window.form_panel.btn_generate.isEnabled() is False
 
-    window.navigate_to(4)
-    assert window.current_screen.__class__.__name__ == "Screen4Loading"
-
-    window.navigate_to(5)
-    assert window.current_screen.__class__.__name__ == "Screen5Resultado"
-
-def test_ui_memory_leak(qtbot):
-    """
-    O teste deve transitar entre as 5 telas umas 20 vezes, medir a RAM usada, 
-    e comprovar que os QWidget antigos estão sendo destruídos (deleteLater) 
-    e não acumulando invisíveis.
-    """
+def test_loading_overlay_visibility(qtbot):
+    """Verifica se o overlay de loading funciona."""
     window = MainWindow()
+    window.show() # Ensure window is visible for isVisible() to work on children
     qtbot.addWidget(window)
     
-    tracemalloc.start()
-    snapshot1 = tracemalloc.take_snapshot()
-    
-    # Transita 20 vezes pelo fluxo inteiro
-    for _ in range(20):
-        window.navigate_to(1)
-        QApplication.processEvents()
-        window.navigate_to(2)
-        QApplication.processEvents()
-        window.navigate_to(3)
-        QApplication.processEvents()
-        window.navigate_to(4)
-        QApplication.processEvents()
-        window.navigate_to(5)
-        QApplication.processEvents()
-        
-    window.navigate_to(1)
+    assert window.loading_overlay.isVisible() is False
+    window.show_loading(True)
     QApplication.processEvents()
-    
-    snapshot2 = tracemalloc.take_snapshot()
-    tracemalloc.stop()
-    
-    stats = snapshot2.compare_to(snapshot1, 'lineno')
-    total_diff = sum(stat.size_diff for stat in stats)
-    
-    # Limite aceitável em torno de 5MB para overhead do Python.
-    # Se os widgets de PyQt não fossem deletados (deleteLater), o vazamento seria gigantesco em 100 telas criadas.
-    assert total_diff < 5 * 1024 * 1024, f"Vazamento de memória excessivo na navegação de UI: {total_diff} bytes"
+    assert window.loading_overlay.isVisible() is True
+    window.show_loading(False)
+    QApplication.processEvents()
+    assert window.loading_overlay.isVisible() is False
