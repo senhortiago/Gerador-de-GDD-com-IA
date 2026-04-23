@@ -91,6 +91,7 @@ class MainController:
             self.window.game_selector.add_result_card(r)
             names.append(r['name'])
         self.window.game_selector.update_autocomplete(names)
+        self.window.game_selector.start_carousel()
 
     def handle_igdb_search(self):
         query = self.window.game_selector.input_search.text().strip()
@@ -111,6 +112,8 @@ class MainController:
             names.append(r['name'])
         # Optionally update autocomplete with search results too
         self.window.game_selector.btn_search.setEnabled(True)
+        self.window.game_selector.stop_carousel()
+        self.window.game_selector.reset_carousel()
 
     def handle_autocomplete_trigger(self, text):
         # We could trigger a search for autocomplete here, but for now we'll use what we have

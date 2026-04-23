@@ -1,13 +1,14 @@
 /* styles.qss */
 QWidget {
-    font-family: 'Inter', 'Roboto', 'Segoe UI', sans-serif;
+    font-family: 'Roboto Light', 'Roboto', sans-serif;
+    font-weight: 300;
     color: #F8F9FA;
-    border-radius: 20px;
+    border-radius: 24px;
 }
 
 #MainWindow {
     background-color: #1A0B0C;
-    border-radius: 30px;
+    border-radius: 32px;
 }
 
 #TitleBar {
@@ -36,8 +37,8 @@ QLineEdit, QComboBox, QListWidget {
     border: 1px solid rgba(255, 255, 255, 25);
     color: #F8F9FA;
     border-radius: 12px;
-    padding: 10px;
-    font-size: 13px;
+    padding: 12px;
+    font-size: 12px;
 }
 
 QComboBox {
@@ -95,10 +96,10 @@ QPushButton {
     background-color: #E63946;
     color: white;
     border: none;
-    border-radius: 15px;
-    padding: 12px 20px;
+    border-radius: 16px;
+    padding: 8px 24px;
     font-weight: bold;
-    font-size: 14px;
+    font-size: 16px;
 }
 
 QPushButton:hover {
@@ -107,8 +108,8 @@ QPushButton:hover {
 
 QPushButton:pressed {
     background-color: #A82833;
-    padding-top: 13px;
-    padding-bottom: 11px;
+    padding-top: 14px;
+    padding-bottom: 10px;
 }
 
 QPushButton:disabled {
@@ -127,24 +128,25 @@ QPushButton#SecondaryButton:hover {
 
 /* Titles */
 QLabel#TitleLabel {
-    font-size: 22px;
+    font-family: 'Oswald';
+    font-size: 24px;
     font-weight: bold;
     color: #F8F9FA;
-    margin-bottom: 5px;
+    margin-bottom: 8px;
 }
 
 QLabel#SubtitleLabel {
-    font-size: 13px;
+    font-size: 12px;
     color: #A89F9F;
-    margin-bottom: 15px;
+    margin-bottom: 16px;
 }
 
 QLabel#FieldLabel {
     font-size: 12px;
     font-weight: 600;
     color: #A89F9F;
-    margin-top: 10px;
-    margin-left: 2px;
+    margin-top: 12px;
+    margin-left: 4px;
 }
 
 /* Custom Scrollbar */
@@ -152,7 +154,7 @@ QScrollBar:vertical {
     border: none;
     background: transparent;
     width: 8px;
-    margin: 0px;
+    margin: 16px 4px 16px 0px;
 }
 
 QScrollBar::handle:vertical {
@@ -167,6 +169,32 @@ QScrollBar::handle:vertical:hover {
 
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
     height: 0px;
+}
+
+#CardsScrollInner QScrollBar:vertical {
+    width: 0px;
+    height: 0px;
+}
+
+QScrollBar:horizontal {
+    border: none;
+    background: transparent;
+    height: 8px;
+    margin: 0px 16px 4px 16px;
+}
+
+QScrollBar::handle:horizontal {
+    background: rgba(230, 57, 70, 60);
+    min-width: 20px;
+    border-radius: 4px;
+}
+
+QScrollBar::handle:horizontal:hover {
+    background: #E63946;
+}
+
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    width: 0px;
 }
 /* Window Controls (macOS Style) */
 #CloseButton, #MinimizeButton, #MaximizeButton {
@@ -216,7 +244,7 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
 #GameCard {
     background-color: rgba(45, 45, 45, 200); /* Darker grey with opacity */
     border: 1px solid rgba(255, 255, 255, 15);
-    border-radius: 20px;
+    border-radius: 24px;
 }
 
 #GameCard[selected="true"] {
@@ -230,13 +258,15 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
 }
 
 QLabel#CardTitle {
+    font-family: 'Oswald';
     color: #F8F9FA;
-    font-size: 14px;
+    font-size: 16px;
+    font-weight: bold;
 }
 
 QLabel#CardSummary {
     color: #A89F9F;
-    font-size: 11px;
+    font-size: 12px;
 }
 
 QPushButton#SelectedBtn {
@@ -250,23 +280,24 @@ QPushButton#SelectedBtn:hover {
 }
 
 QLabel#SectionLabel {
-    font-size: 16px;
+    font-family: 'Oswald';
+    font-size: 20px;
     font-weight: bold;
     color: #E63946;
-    margin-top: 10px;
-    margin-bottom: 5px;
+    margin-top: 12px;
+    margin-bottom: 8px;
 }
 
 #GameScrollArea, #CardsScrollInner {
     background: transparent;
     border: 1px solid #E63946;
-    border-radius: 20px;
+    border-radius: 24px;
+    padding: 8px;
 }
 
 #GameScrollArea > QWidget > QWidget {
     background: transparent;
-    border: 1px solid #E63946;
-    border-radius: 20px;
+    border: none;
 }
 
 #LoadingOverlay {
@@ -276,5 +307,5 @@ QLabel#SectionLabel {
 #LoadingOverlay .GlassPanel {
     background-color: rgba(26, 11, 12, 250); /* Almost fully solid */
     border: 2px solid #E63946;
-    border-radius: 30px;
+    border-radius: 32px;
 }

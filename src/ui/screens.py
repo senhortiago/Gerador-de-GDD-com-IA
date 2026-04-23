@@ -1,9 +1,9 @@
+from PySide6.QtCore import Qt, QSize, Signal, QThread, QPropertyAnimation, QEasingCurve, QTimer, QPoint, QEvent
+from PySide6.QtGui import QColor, QIcon, QPixmap, QImage, QMouseEvent
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QLabel, 
                              QPushButton, QLineEdit, QComboBox, QGraphicsBlurEffect, 
                              QListWidget, QAbstractItemView, QHBoxLayout, QFrame, QGraphicsDropShadowEffect,
-                             QScrollArea, QCompleter)
-from PySide6.QtGui import QColor, QIcon, QPixmap, QImage
-from PySide6.QtCore import Qt, QSize, Signal, QThread
+                             QScrollArea, QCompleter, QGraphicsOpacityEffect)
 import os
 import requests
 
@@ -54,7 +54,6 @@ class GameCard(QFrame):
         self.title_label = QLabel(game_data['name'])
         self.title_label.setObjectName("CardTitle")
         self.title_label.setWordWrap(True)
-        self.title_label.setStyleSheet("font-weight: bold; font-size: 14px;")
         layout.addWidget(self.title_label)
         
         # Summary
@@ -62,8 +61,7 @@ class GameCard(QFrame):
         self.summary_label = QLabel(summary_text)
         self.summary_label.setObjectName("CardSummary")
         self.summary_label.setWordWrap(True)
-        self.summary_label.setStyleSheet("font-size: 11px; color: #A89F9F;")
-        self.summary_label.setFixedHeight(60)
+        self.summary_label.setFixedHeight(64)
         self.summary_label.setAlignment(Qt.AlignTop)
         layout.addWidget(self.summary_label)
         
@@ -71,7 +69,7 @@ class GameCard(QFrame):
         
         # Select Button
         self.btn_select = QPushButton("Selecionar")
-        self.btn_select.setFixedHeight(35)
+        self.btn_select.setFixedHeight(44)
         self.btn_select.setCursor(Qt.PointingHandCursor)
         self.btn_select.clicked.connect(self.toggle_selection)
         layout.addWidget(self.btn_select)
@@ -164,18 +162,18 @@ class GlassPanel(QWidget):
         # O layout principal fica no widget de conteúdo
         self.content_widget = QWidget(self)
         self.layout = QVBoxLayout(self.content_widget)
-        self.layout.setContentsMargins(25, 25, 25, 25)
-        self.layout.setSpacing(10)
+        self.layout.setContentsMargins(24, 24, 24, 24)
+        self.layout.setSpacing(12)
         
         main_layout = QVBoxLayout(self)
-        margin = 15
+        margin = 16
         main_layout.setContentsMargins(margin, margin, margin, margin)
         main_layout.addWidget(self.content_widget)
 
     def resizeEvent(self, event):
         self.bg_widget.resize(self.size())
         # O blur_widget e border_widget devem deixar um espaço (margin) para a sombra respirar e aparecer arredondada
-        margin = 15
+        margin = 16
         geom = (margin, margin, self.width() - 2*margin, self.height() - 2*margin)
         self.blur_widget.setGeometry(*geom)
         self.border_widget.setGeometry(*geom)
@@ -245,6 +243,7 @@ class GameSelector(QWidget):
         
         # Header area
         header_layout = QVBoxLayout()
+        header_layout.setContentsMargins(16, 8, 16, 0)
         title = QLabel("Templates por Gênero")
         title.setObjectName("TitleLabel")
         header_layout.addWidget(title)
@@ -273,7 +272,8 @@ class GameSelector(QWidget):
         self.btn_search = QPushButton(" Buscar")
         self.btn_search.setIcon(QIcon(os.path.join(ASSETS_DIR, "search.png")))
         self.btn_search.setIconSize(QSize(16, 16))
-        self.btn_search.setFixedWidth(120)
+        self.btn_search.setFixedWidth(128)
+        self.btn_search.setFixedHeight(44)
         search_layout.addWidget(self.btn_search)
         
         search_panel.content_widget.layout().addLayout(search_layout)
@@ -284,6 +284,7 @@ class GameSelector(QWidget):
         self.scroll.setWidgetResizable(True)
         self.scroll.setObjectName("GameScrollArea")
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         
         self.scroll_content = QWidget()
         self.scroll_layout = QVBoxLayout(self.scroll_content)
@@ -309,6 +310,7 @@ class GameSelector(QWidget):
         self.scroll_selected.setWidget(self.selected_cards_area)
         self.scroll_selected.setObjectName("CardsScrollInner")
         self.scroll_selected.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.scroll_selected.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         
         self.selected_layout.addWidget(self.scroll_selected)
         self.scroll_layout.addWidget(self.selected_container)
@@ -333,12 +335,90 @@ class GameSelector(QWidget):
         self.scroll_cards.setFixedHeight(350)
         self.scroll_cards.setWidget(self.cards_area)
         self.scroll_cards.setObjectName("CardsScrollInner")
+        self.scroll_cards.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.scroll_cards.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         
         self.results_layout.addWidget(self.scroll_cards)
         self.scroll_layout.addWidget(self.results_container)
         
         self.scroll.setWidget(self.scroll_content)
-        self.main_layout.addWidget(self.scroll)
+        
+        # Wrapping scroll in a layout with margins to align with GlassPanel
+        scroll_wrapper = QVBoxLayout()
+        scroll_wrapper.setContentsMargins(16, 0, 16, 16)
+        scroll_wrapper.addWidget(self.scroll)
+        self.main_layout.addLayout(scroll_wrapper)
+        
+        # Carousel Timer
+        self.carousel_timer = QTimer(self)
+        self.carousel_timer.timeout.connect(self.auto_scroll_carousel)
+        self.start_carousel()
+        
+        # Setup Drag Scrolling
+        self.setup_drag_scrolling(self.scroll_selected)
+        self.setup_drag_scrolling(self.scroll_cards)
+
+    def setup_drag_scrolling(self, scroll_area):
+        viewport = scroll_area.viewport()
+        viewport.installEventFilter(self)
+        scroll_area._dragging = False
+        scroll_area._last_pos = QPoint()
+
+    def eventFilter(self, obj, event):
+        target_scroll = None
+        if self.scroll_selected and obj == self.scroll_selected.viewport():
+            target_scroll = self.scroll_selected
+        elif self.scroll_cards and obj == self.scroll_cards.viewport():
+            target_scroll = self.scroll_cards
+
+        if target_scroll:
+            if event.type() == QEvent.MouseButtonPress:
+                if event.button() == Qt.LeftButton:
+                    target_scroll._dragging = True
+                    target_scroll._last_pos = event.globalPosition().toPoint()
+                    if target_scroll == self.scroll_cards:
+                        self.stop_carousel()
+                    return False # Let cards receive the click too
+            elif event.type() == QEvent.MouseMove:
+                if target_scroll._dragging:
+                    current_pos = event.globalPosition().toPoint()
+                    delta = current_pos - target_scroll._last_pos
+                    target_scroll._last_pos = current_pos
+                    
+                    # Horizontal scroll
+                    h_bar = target_scroll.horizontalScrollBar()
+                    h_bar.setValue(h_bar.value() - delta.x())
+                    return True # Consume event to prevent card interaction during drag
+            elif event.type() == QEvent.MouseButtonRelease:
+                if target_scroll._dragging:
+                    target_scroll._dragging = False
+                    # Don't restart carousel here to avoid immediate jump
+                    return False
+        
+        return super().eventFilter(obj, event)
+
+    def start_carousel(self):
+        self.carousel_timer.start(40) # ~25 FPS
+
+    def stop_carousel(self):
+        self.carousel_timer.stop()
+
+    def reset_carousel(self):
+        self.scroll_cards.horizontalScrollBar().setValue(0)
+
+    def auto_scroll_carousel(self):
+        if not self.scroll_cards.isVisible():
+            return
+            
+        scrollbar = self.scroll_cards.horizontalScrollBar()
+        if scrollbar.maximum() <= 0:
+            return
+            
+        current = scrollbar.value()
+        if current >= scrollbar.maximum():
+            scrollbar.setValue(0)
+        else:
+            scrollbar.setValue(current + 1)
 
     def clear_results(self):
         while self.cards_layout.count():
@@ -410,7 +490,29 @@ class LoadingOverlay(QWidget):
         self.panel.layout.addWidget(self.loading_lbl)
         
         self.main_layout.addWidget(self.panel)
+        
+        # Opacity effect for breathing animation
+        self.opacity_effect = QGraphicsOpacityEffect(self.panel)
+        self.panel.setGraphicsEffect(self.opacity_effect)
+        
+        self.anim = QPropertyAnimation(self.opacity_effect, b"opacity")
+        self.anim.setDuration(1200)
+        self.anim.setStartValue(0.7)
+        self.anim.setEndValue(1.0)
+        self.anim.setEasingCurve(QEasingCurve.InOutSine)
+        self.anim.setLoopCount(-1)
+
         self.hide() # Hidden by default
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if hasattr(self, 'anim'):
+            self.anim.start()
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        if hasattr(self, 'anim'):
+            self.anim.stop()
 
 class ResultPanel(GlassPanel):
     def __init__(self, parent=None):
@@ -428,13 +530,13 @@ class ResultPanel(GlassPanel):
         self.btn_save = QPushButton(" Salvar PDF")
         self.btn_save.setIcon(QIcon(os.path.join(ASSETS_DIR, "pdf.png")))
         self.btn_save.setIconSize(QSize(18, 18))
-        self.btn_save.setFixedHeight(45)
+        self.btn_save.setFixedHeight(48)
         self.layout.addWidget(self.btn_save)
         
         self.btn_restart = QPushButton(" Fazer Outro")
         self.btn_restart.setIcon(QIcon(os.path.join(ASSETS_DIR, "restart.png")))
         self.btn_restart.setIconSize(QSize(18, 18))
         self.btn_restart.setObjectName("SecondaryButton") # Optional: style differently
-        self.btn_restart.setFixedHeight(40)
+        self.btn_restart.setFixedHeight(44)
         self.layout.addWidget(self.btn_restart)
         self.hide()
