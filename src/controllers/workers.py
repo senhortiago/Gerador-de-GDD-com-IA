@@ -38,17 +38,14 @@ class GeminiWorker(QThread):
     finished = Signal(dict)
     error = Signal(str)
 
-    def __init__(self, nome, idade, plataforma, jogos):
+    def __init__(self, session_data: dict):
         super().__init__()
-        self.nome = nome
-        self.idade = idade
-        self.plataforma = plataforma
-        self.jogos = jogos
+        self.session_data = session_data
 
     def run(self):
         try:
             service = GeminiService()
-            result = service.generate_gdd(self.nome, self.idade, self.plataforma, self.jogos)
+            result = service.generate_gdd(self.session_data)
             self.finished.emit(result)
         except Exception as e:
             self.error.emit(str(e))

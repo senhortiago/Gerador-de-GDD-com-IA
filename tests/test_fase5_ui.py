@@ -3,6 +3,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 from PySide6.QtCore import Qt
 from src.ui.main_window import MainWindow
+from unittest.mock import MagicMock
 
 def test_layout_structure(qtbot):
     """Verifica se a estrutura de layout dividido foi criada corretamente."""
@@ -46,13 +47,24 @@ def test_validation_rule(qtbot):
     assert window.form_panel.btn_generate.isEnabled() is False
     
     # Adiciona um jogo (seleção)
-    window.game_selector.list_games.addItem("Jogo Teste")
-    window.game_selector.list_games.item(0).setSelected(True)
+    window.game_selector.list_games = MagicMock()
+    # Mockando a seleção real do card, ou preenchendo diretamente no controller para simplificar o teste de UI,
+    # mas o MainController lê do `window.game_selector.selected_games_data`.
+    window.game_selector.selected_games_data = [{"id": 1, "name": "Jogo Teste"}]
     
-    # Agora deve estar habilitado
+    controller.validate_form() # Chama manualmente para testar o bypass do signal mock
+    
+    # Agora deve estar habilitado, porque o combobox de trabalho padrao é "Individual"
     assert window.form_panel.btn_generate.isEnabled() is True
     
-    # Se limpar um campo, deve desativar de novo
+    # Mudar para 'Em Grupo' deve desativar o botão se a qtd não estiver preenchida
+    window.form_panel.combo_trabalho.setCurrentText("Em Grupo")
+    assert window.form_panel.btn_generate.isEnabled() is False
+    
+    window.form_panel.input_qtd.setText("4")
+    assert window.form_panel.btn_generate.isEnabled() is True
+
+    # Se limpar um campo base, deve desativar de novo
     window.form_panel.input_nome.clear()
     assert window.form_panel.btn_generate.isEnabled() is False
 

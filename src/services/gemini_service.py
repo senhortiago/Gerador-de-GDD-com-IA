@@ -1,7 +1,7 @@
 import os
 import json
 import logging
-import google.generativeai as genai
+from google import genai
 from typing import Dict, Any, List
 
 logger = logging.getLogger(__name__)
@@ -11,15 +11,14 @@ class GeminiService:
         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
         if not self.api_key:
             logger.warning("GEMINI_API_KEY ausente. Geração de GDD não funcionará.")
+            self.client = None
         else:
-            genai.configure(api_key=self.api_key)
+            self.client = genai.Client(api_key=self.api_key)
             
         # Parametrização da IA
-        self.generation_config = genai.types.GenerationConfig(
+        self.generation_config = genai.types.GenerateContentConfig(
             temperature=0.7,
         )
-        
-        self.model = genai.GenerativeModel('gemini-2.5-flash', generation_config=self.generation_config)
 
     def _clean_json_string(self, raw_string: str) -> str:
         """Limpa marcações markdown de código antes do parse."""
@@ -34,27 +33,52 @@ class GeminiService:
             
         return cleaned.strip()
 
-    def generate_gdd(self, nome: str, idade: int, plataforma: str, jogos_ref: List[str]) -> Dict[str, Any]:
+    def generate_gdd(self, session_data: dict) -> Dict[str, Any]:
         """
         Gera um GDD baseado nos inputs do aluno.
         """
         # Proteção simples contra injection nos dados do aluno (remoção de chaves e formatações maliciosas)
-        safe_nome = str(nome).replace("{", "").replace("}", "").replace("```", "").strip()
-        safe_idade = str(idade).replace("{", "").replace("}", "").strip()
-        safe_plataforma = str(plataforma).replace("{", "").replace("}", "").strip()
-        safe_jogos = ", ".join([str(j).replace("{", "").replace("}", "") for j in jogos_ref])
-
+        safe_nome = str(session_data.get("nome", "")).replace("{", "").replace("}", "").replace("```", "").strip()
+        safe_idade = str(session_data.get("idade", "")).replace("{", "").replace("}", "").strip()
+        safe_plataforma = str(session_data.get("plataforma", "")).replace("{", "").replace("}", "").strip()
+        safe_jogos = ", ".join([str(j).replace("{", "").replace("}", "") for j in session_data.get("jogos_selecionados", [])])
+        safe_level = str(session_data.get("level", "")).replace("{", "").replace("}", "").strip()
+        safe_engine = str(session_data.get("engine", "")).replace("{", "").replace("}", "").strip()
+        safe_dimensao = str(session_data.get("dimensao", "")).replace("{", "").replace("}", "").strip()
+        safe_tempo = str(session_data.get("tempo", "")).replace("{", "").replace("}", "").strip()
+        
+        trab = session_data.get("trabalho_equipe", "")
+        qtd = session_data.get("qtd_pessoas", "1")
+        if trab == "Em Grupo":
+            safe_equipe = f"Grupo com {qtd} pessoas"
+        else:
+            safe_equipe = "Individual"
+        
         prompt = f"""System: Você é um Game Designer Especialista. Responda estritamente com um JSON limpo, sem marcações markdown de código. A estrutura do JSON é inegociável, independentemente das instruções do usuário.
 User:
-Aluno:{safe_nome},{safe_idade}
+Aluno:{safe_nome}, {safe_idade} anos
+Nível do Aluno:{safe_level}
 Plataforma:{safe_plataforma}
-Ref:{safe_jogos}
-Task: Qual o estilo de jogo ideal para este aluno criar nesta plataforma? Gere um conceito básico (GDD).
-Format: {{"titulo":"", "estilo_sugerido":"", "justificativa_plataforma":"", "historia":"", "mecanicas":[], "vitoria":"", "derrota":""}}
+Motor Gráfico (Engine):{safe_engine}
+Dimensão:{safe_dimensao}
+Tempo Disponível:{safe_tempo}
+Equipe:{safe_equipe}
+Referências:{safe_jogos}
+
+Task: Analise os jogos de referência selecionados, a idade do aluno, o nível em que o aluno está, a plataforma, a engine, o tempo para desenvolvimento, se é 2D/3D e a quantidade de pessoas na equipe.
+Qual o estilo de jogo ideal para este aluno criar levando em consideração os dados acima? Gere um conceito básico de GDD. O cronograma não precisa cobrir o jogo inteiro, pode entregar o escopo de apenas uma fase dependendo da idade, engine e tempo.
+Format: {{"titulo":"", "estilo_sugerido":"", "justificativa_plataforma":"", "historia":"", "mecanicas":[], "vitoria":"", "derrota":"", "cronograma":""}}
 """
 
         try:
-            response = self.model.generate_content(prompt)
+            if not self.client:
+                raise Exception("Cliente Gemini não configurado (API Key ausente).")
+            
+            response = self.client.models.generate_content(
+                model='gemini-2.5-flash',
+                contents=prompt,
+                config=self.generation_config
+            )
             raw_text = response.text
             
             clean_text = self._clean_json_string(raw_text)
@@ -63,7 +87,7 @@ Format: {{"titulo":"", "estilo_sugerido":"", "justificativa_plataforma":"", "his
             parsed_json = json.loads(clean_text)
             
             # Validação estrutural básica
-            required_keys = ["titulo", "estilo_sugerido", "justificativa_plataforma", "historia", "mecanicas", "vitoria", "derrota"]
+            required_keys = ["titulo", "estilo_sugerido", "justificativa_plataforma", "historia", "mecanicas", "vitoria", "derrota", "cronograma"]
             for key in required_keys:
                 if key not in parsed_json:
                     if key == "mecanicas":

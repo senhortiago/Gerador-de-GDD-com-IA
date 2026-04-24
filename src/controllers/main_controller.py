@@ -11,7 +11,10 @@ class Session:
         self.level = ""
         self.plataforma = ""
         self.engine = ""
+        self.dimensao = ""
         self.tempo = ""
+        self.trabalho_equipe = ""
+        self.qtd_pessoas = "1"
         self.gdd_result = None
 
     def clear(self):
@@ -57,6 +60,8 @@ class MainController:
         self.window.form_panel.input_nome.textChanged.connect(self.validate_form)
         self.window.form_panel.input_idade.textChanged.connect(self.validate_form)
         self.window.form_panel.input_tempo.textChanged.connect(self.validate_form)
+        self.window.form_panel.input_qtd.textChanged.connect(self.validate_form)
+        self.window.form_panel.combo_trabalho.currentTextChanged.connect(self.validate_form)
         self.window.game_selector.selectionChanged.connect(self.validate_form)
         
         # Action Buttons
@@ -74,9 +79,14 @@ class MainController:
         nome = self.window.form_panel.input_nome.text().strip()
         idade = self.window.form_panel.input_idade.text().strip()
         tempo = self.window.form_panel.input_tempo.text().strip()
+        trabalho = self.window.form_panel.combo_trabalho.currentText()
+        qtd = self.window.form_panel.input_qtd.text().strip()
         jogos = self.window.game_selector.selected_games_data
         
         is_valid = bool(nome and idade and tempo and jogos)
+        if trabalho == "Em Grupo" and not qtd:
+            is_valid = False
+            
         self.window.form_panel.btn_generate.setEnabled(is_valid)
 
     def load_popular_games(self):
@@ -132,6 +142,13 @@ class MainController:
         self.session.level = self.window.form_panel.combo_level.currentText()
         self.session.plataforma = self.window.form_panel.combo_plataforma.currentText()
         self.session.engine = self.window.form_panel.combo_engine.currentText()
+        self.session.dimensao = self.window.form_panel.combo_dimensao.currentText()
+        self.session.trabalho_equipe = self.window.form_panel.combo_trabalho.currentText()
+        
+        if self.session.trabalho_equipe == "Em Grupo":
+            self.session.qtd_pessoas = self.window.form_panel.input_qtd.text().strip()
+        else:
+            self.session.qtd_pessoas = "1"
         
         selected = self.window.game_selector.selected_games_data
         self.session.jogos_selecionados = [g['name'] for g in selected]
@@ -141,12 +158,19 @@ class MainController:
         self.run_gemini()
 
     def run_gemini(self):
-        worker = GeminiWorker(
-            self.session.nome, 
-            self.session.idade, 
-            self.session.plataforma, 
-            self.session.jogos_selecionados
-        )
+        session_data = {
+            "nome": self.session.nome,
+            "idade": self.session.idade,
+            "level": self.session.level,
+            "plataforma": self.session.plataforma,
+            "engine": self.session.engine,
+            "dimensao": self.session.dimensao,
+            "tempo": self.session.tempo,
+            "trabalho_equipe": self.session.trabalho_equipe,
+            "qtd_pessoas": self.session.qtd_pessoas,
+            "jogos_selecionados": self.session.jogos_selecionados
+        }
+        worker = GeminiWorker(session_data)
         self._safe_start_worker(worker, self.on_gemini_success, self.on_gemini_error)
 
     def on_gemini_success(self, result):
@@ -195,7 +219,19 @@ class MainController:
         if filepath:
             service = PDFService()
             try:
-                service.generate_pdf(self.session.nome, self.session.gdd_result, self.session.level, filepath=filepath)
+                session_data = {
+                    "nome": self.session.nome,
+                    "idade": self.session.idade,
+                    "level": self.session.level,
+                    "plataforma": self.session.plataforma,
+                    "engine": self.session.engine,
+                    "dimensao": self.session.dimensao,
+                    "tempo": self.session.tempo,
+                    "trabalho_equipe": self.session.trabalho_equipe,
+                    "qtd_pessoas": self.session.qtd_pessoas,
+                    "jogos_selecionados": self.session.jogos_selecionados
+                }
+                service.generate_pdf(session_data, self.session.gdd_result, filepath=filepath)
                 QMessageBox.information(self.window, "Sucesso", "PDF salvo com sucesso!")
             except Exception as e:
                 QMessageBox.critical(self.window, "Erro", str(e))
@@ -206,6 +242,8 @@ class MainController:
         self.window.form_panel.input_nome.clear()
         self.window.form_panel.input_idade.clear()
         self.window.form_panel.input_tempo.clear()
+        self.window.form_panel.input_qtd.clear()
+        self.window.form_panel.combo_trabalho.setCurrentIndex(0)
         self.window.game_selector.selected_games_data = []
         self.window.game_selector.update_selected_ui()
         self.window.game_selector.clear_results()

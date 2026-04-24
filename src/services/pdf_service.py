@@ -21,12 +21,20 @@ class PDFService:
             </style>
         </head>
         <body>
-            <h1>Game Design Document (GDD)</h1>
-            <h2>Informações do Projeto</h2>
-            <p><strong>Autor:</strong> {aluno_nome}</p>
-            <p><strong>Título do Jogo:</strong> {titulo}</p>
+            <h1>{titulo} Game Design Document (GDD)</h1>
+            
+            <h2>Informações do Aluno</h2>
+            <p><strong>Autor(es):</strong> {aluno_nome}</p>
+            <p><strong>Idade:</strong> {idade} anos</p>
+            <p><strong>Level do Aluno:</strong> {level}</p>
+            
+            <h2>Informação do Projeto</h2>
+            <p><strong>Motor Gráfico (Engine):</strong> {engine}</p>
+            <p><strong>Dimensão (2D/3D):</strong> {dimensao}</p>
+            <p><strong>Nome do Jogo:</strong> {titulo}</p>
             <p><strong>Estilo Sugerido:</strong> {estilo_sugerido}</p>
-            <p><strong>Plataforma:</strong> {justificativa_plataforma}</p>
+            <p><strong>Plataforma(s):</strong> {justificativa_plataforma}</p>
+            <p><strong>Jogos para referência:</strong> {jogos_ref}</p>
             
             <h2>História</h2>
             <p>{historia}</p>
@@ -39,15 +47,20 @@ class PDFService:
             <h2>Condições</h2>
             <p><strong>Vitória:</strong> {vitoria}</p>
             <p><strong>Derrota:</strong> {derrota}</p>
+            
+            <h2>Cronograma Sugerido</h2>
+            <p>{cronograma}</p>
         </body>
         </html>
         """
 
-    def generate_pdf(self, aluno_nome: str, json_data: dict, level: str, output_dir: str = None, filepath: str = None) -> str:
+    def generate_pdf(self, session_data: dict, json_data: dict, output_dir: str = None, filepath: str = None) -> str:
         """
         Gera o GDD em formato PDF e salva no arquivo/diretório especificado.
         Retorna o caminho completo do arquivo gerado.
         """
+        aluno_nome = session_data.get("nome", "Aluno")
+        level = session_data.get("level", "LevelX")
         if not filepath:
             import unicodedata
             import re
@@ -75,14 +88,20 @@ class PDFService:
         mecanicas_html = "".join([f"<li>{m}</li>" for m in mecanicas]) if mecanicas else "<li>Nenhuma mecânica especificada.</li>"
 
         html_content = self.template.format(
+            titulo=json_data.get("titulo", "Sem Título"),
             aluno_nome=aluno_nome,
-            titulo=json_data.get("titulo", ""),
+            idade=session_data.get("idade", "?"),
+            level=level,
+            engine=session_data.get("engine", ""),
+            dimensao=session_data.get("dimensao", ""),
             estilo_sugerido=json_data.get("estilo_sugerido", ""),
             justificativa_plataforma=json_data.get("justificativa_plataforma", ""),
+            jogos_ref=", ".join(session_data.get("jogos_selecionados", [])),
             historia=json_data.get("historia", ""),
             mecanicas_html=mecanicas_html,
             vitoria=json_data.get("vitoria", ""),
-            derrota=json_data.get("derrota", "")
+            derrota=json_data.get("derrota", ""),
+            cronograma=json_data.get("cronograma", "Nenhum cronograma sugerido.")
         )
 
         try:

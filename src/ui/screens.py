@@ -211,10 +211,32 @@ class IdentificationForm(GlassPanel):
         self.combo_plataforma.addItems(["PC", "Mobile", "Console", "Web", "Cross-platform"])
         self.layout.addWidget(self.combo_plataforma)
 
+        self.layout.addWidget(QLabel("Dimensão do Jogo", objectName="FieldLabel"))
+        self.combo_dimensao = QComboBox()
+        self.combo_dimensao.addItems(["2D", "3D", "Misto"])
+        self.layout.addWidget(self.combo_dimensao)
+
         self.layout.addWidget(QLabel("Motor Gráfico (Engine)", objectName="FieldLabel"))
         self.combo_engine = QComboBox()
-        self.combo_engine.addItems(["Unity", "Unreal Engine 5", "Godot", "Gamemaker", "Custom Engine"])
+        self.combo_engine.addItems(["Unity", "Unreal Engine 5", "Godot", "Gamemaker", "Gdevelop", "Scratch", "Roblox Studio", "Custom Engine"])
         self.layout.addWidget(self.combo_engine)
+
+        self.layout.addWidget(QLabel("Formato de Trabalho", objectName="FieldLabel"))
+        self.combo_trabalho = QComboBox()
+        self.combo_trabalho.addItems(["Individual", "Em Grupo"])
+        self.layout.addWidget(self.combo_trabalho)
+
+        self.label_qtd = QLabel("Quantidade de pessoas no grupo", objectName="FieldLabel")
+        self.layout.addWidget(self.label_qtd)
+        self.input_qtd = QLineEdit()
+        self.input_qtd.setPlaceholderText("Ex: 3")
+        self.layout.addWidget(self.input_qtd)
+        
+        self.label_qtd.hide()
+        self.input_qtd.hide()
+        
+        # Connect to show/hide qtd field
+        self.combo_trabalho.currentTextChanged.connect(self._toggle_qtd_field)
         
         self.layout.addWidget(QLabel("Tempo de Desenvolvimento", objectName="FieldLabel"))
         self.input_tempo = QLineEdit()
@@ -229,6 +251,15 @@ class IdentificationForm(GlassPanel):
         self.btn_generate.setEnabled(False)
         self.btn_generate.setFixedHeight(50)
         self.layout.addWidget(self.btn_generate)
+
+    def _toggle_qtd_field(self, text):
+        if text == "Em Grupo":
+            self.label_qtd.show()
+            self.input_qtd.show()
+        else:
+            self.label_qtd.hide()
+            self.input_qtd.hide()
+            self.input_qtd.clear()
 
 class GameSelector(QWidget):
     selectionChanged = Signal()

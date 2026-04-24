@@ -14,11 +14,24 @@ def test_generate_pdf_success():
         "historia": "Uma história incrível.",
         "mecanicas": ["Pular", "Correr"],
         "vitoria": "Chegar ao fim.",
-        "derrota": "Morrer."
+        "derrota": "Morrer.",
+        "cronograma": "Fazer em 2 meses."
+    }
+    session_data = {
+        "nome": "Lucas",
+        "idade": 18,
+        "level": "Level1",
+        "plataforma": "PC",
+        "engine": "Godot",
+        "dimensao": "2D",
+        "tempo": "2 meses",
+        "trabalho_equipe": "Individual",
+        "qtd_pessoas": "1",
+        "jogos_selecionados": ["Mario"]
     }
     
     with tempfile.TemporaryDirectory() as temp_dir:
-        filepath = service.generate_pdf("Lucas", json_data, "Level1", temp_dir)
+        filepath = service.generate_pdf(session_data, json_data, temp_dir)
         
         assert os.path.exists(filepath)
         assert filepath.endswith(".pdf")
@@ -28,12 +41,13 @@ def test_generate_pdf_permission_error(caplog):
     """Testa tentativas de escrita em pastas bloqueadas pelo SO (Simular erro e garantir log sem crash)."""
     service = PDFService()
     json_data = {"titulo": "Test"}
+    session_data = {"nome": "Lucas", "level": "Level1"}
     
     with tempfile.TemporaryDirectory() as temp_dir:
         # Mocking the open function to raise PermissionError
         with patch('builtins.open', side_effect=PermissionError("Mock Permission Denied")):
             with pytest.raises(Exception, match="Permissão negada"):
-                service.generate_pdf("Lucas", json_data, "Level1", temp_dir)
+                service.generate_pdf(session_data, json_data, temp_dir)
                 
         assert "Erro de permissão ao tentar salvar" in caplog.text
 
@@ -42,13 +56,14 @@ def test_generate_pdf_memory_leak():
     import tracemalloc
     service = PDFService()
     json_data = {"titulo": "MemTest", "historia": "A"*5000}
+    session_data = {"nome": "Teste", "level": "Level2"}
     
     tracemalloc.start()
     snapshot1 = tracemalloc.take_snapshot()
     
     with tempfile.TemporaryDirectory() as temp_dir:
         for _ in range(5):
-            filepath = service.generate_pdf("Teste", json_data, "Level2", temp_dir)
+            filepath = service.generate_pdf(session_data, json_data, temp_dir)
             
     snapshot2 = tracemalloc.take_snapshot()
     tracemalloc.stop()
