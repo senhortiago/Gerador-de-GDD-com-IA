@@ -99,4 +99,3 @@ backend/
 Este projeto foi desenvolvido para fins educacionais.
 
 ---
-*Desenvolvido com ❤️ e Inteligência Artificial.*

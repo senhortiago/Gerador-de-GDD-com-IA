@@ -16,6 +16,7 @@ class PDFService:
                 body {{ font-family: Helvetica, Arial, sans-serif; color: #333; }}
                 h1 {{ color: #E63946; text-align: center; }}
                 h2 {{ color: #1A0B0C; border-bottom: 1px solid #E63946; padding-bottom: 5px; }}
+                h3 {{ color: #E63946; margin-top: 15px; margin-bottom: 5px; }}
                 p {{ line-height: 1.5; }}
                 ul {{ margin-bottom: 15px; }}
             </style>
@@ -49,7 +50,7 @@ class PDFService:
             <p><strong>Derrota:</strong> {derrota}</p>
             
             <h2>Cronograma Sugerido</h2>
-            <p>{cronograma}</p>
+            {cronograma_html}
         </body>
         </html>
         """
@@ -87,6 +88,27 @@ class PDFService:
         mecanicas = json_data.get("mecanicas", [])
         mecanicas_html = "".join([f"<li>{m}</li>" for m in mecanicas]) if mecanicas else "<li>Nenhuma mecânica especificada.</li>"
 
+        cronograma_data = json_data.get("cronograma", [])
+        if isinstance(cronograma_data, list):
+            cronograma_html = ""
+            for item in cronograma_data:
+                if isinstance(item, dict):
+                    semana = item.get("semana", "")
+                    tarefas = item.get("tarefas", [])
+                    if semana:
+                        cronograma_html += f"<h3>{semana}</h3>\n"
+                    if tarefas:
+                        cronograma_html += "<ul>\n"
+                        for t in tarefas:
+                            cronograma_html += f"<li>{t}</li>\n"
+                        cronograma_html += "</ul>\n"
+                elif isinstance(item, str):
+                    cronograma_html += f"<p>{item}</p>\n"
+            if not cronograma_html:
+                cronograma_html = "<p>Nenhum cronograma sugerido.</p>\n"
+        else:
+            cronograma_html = f"<p>{cronograma_data}</p>\n"
+
         html_content = self.template.format(
             titulo=json_data.get("titulo", "Sem Título"),
             aluno_nome=aluno_nome,
@@ -101,7 +123,7 @@ class PDFService:
             mecanicas_html=mecanicas_html,
             vitoria=json_data.get("vitoria", ""),
             derrota=json_data.get("derrota", ""),
-            cronograma=json_data.get("cronograma", "Nenhum cronograma sugerido.")
+            cronograma_html=cronograma_html
         )
 
         try:

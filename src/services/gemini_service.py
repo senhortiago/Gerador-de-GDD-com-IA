@@ -66,8 +66,8 @@ Equipe:{safe_equipe}
 Referências:{safe_jogos}
 
 Task: Analise os jogos de referência selecionados, a idade do aluno, o nível em que o aluno está, a plataforma, a engine, o tempo para desenvolvimento, se é 2D/3D e a quantidade de pessoas na equipe.
-Qual o estilo de jogo ideal para este aluno criar levando em consideração os dados acima? Gere um conceito básico de GDD. O cronograma não precisa cobrir o jogo inteiro, pode entregar o escopo de apenas uma fase dependendo da idade, engine e tempo.
-Format: {{"titulo":"", "estilo_sugerido":"", "justificativa_plataforma":"", "historia":"", "mecanicas":[], "vitoria":"", "derrota":"", "cronograma":""}}
+Qual o estilo de jogo ideal para este aluno criar levando em consideração os dados acima? Gere um conceito básico de GDD. O cronograma não precisa cobrir o jogo inteiro, pode entregar o escopo de apenas uma fase dependendo da idade, engine e tempo. Estruture o cronograma separando-o por semanas, com as tarefas de cada semana.
+Format: {{"titulo":"", "estilo_sugerido":"", "justificativa_plataforma":"", "historia":"", "mecanicas":[], "vitoria":"", "derrota":"", "cronograma":[{{"semana":"", "tarefas":[]}}]}}
 """
 
         try:
@@ -90,7 +90,7 @@ Format: {{"titulo":"", "estilo_sugerido":"", "justificativa_plataforma":"", "his
             required_keys = ["titulo", "estilo_sugerido", "justificativa_plataforma", "historia", "mecanicas", "vitoria", "derrota", "cronograma"]
             for key in required_keys:
                 if key not in parsed_json:
-                    if key == "mecanicas":
+                    if key in ["mecanicas", "cronograma"]:
                         parsed_json[key] = []
                     else:
                         parsed_json[key] = ""
